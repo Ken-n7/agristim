@@ -14,7 +14,7 @@ const Temperature = React.lazy(() => import('./views/Temperature'))
 const Reports = React.lazy(() => import('./views/Reports'))
 
 const navigation = [
-  ['overview', 'Overview', '◫'], ['products', 'Products', '▣'], ['stock', 'Inventory', '◈'],
+  ['overview', 'Overview', '◫'], ['products', 'Products', '▣'], ['stock', 'Stock', '◈'],
   ['sales', 'Sales', '₱'], ['orders', 'Bulk orders', '▤'], ['temperature', 'Temperature', '◉'],
   ['alerts', 'Alerts', '◬'], ['reports', 'Reports', '▥'], ['users', 'Users', '♙'], ['audit', 'Audit log', '◷'],
 ]

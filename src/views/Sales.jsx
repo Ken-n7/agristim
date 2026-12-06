@@ -94,7 +94,7 @@ export default function Sales({ profile, notify }) {
       <form onSubmit={submit}>
         <FormError message={formError} />
         <Notice error={products.error || batches.error} />
-        {!available.length && !products.loading && !batches.loading && !products.error && !batches.error && <div className="notice" role="status">No products can be sold right now: every batch is empty or expired. <a href="#stock" className="text-link">Add a delivery in Inventory →</a></div>}
+        {!available.length && !products.loading && !batches.loading && !products.error && !batches.error && <div className="notice" role="status">No products can be sold right now: every batch is empty or expired. <a href="#stock" className="text-link">Add a delivery in Stock →</a></div>}
         <div className="form-grid">
           <label className="field"><span>Type</span><select value={type} onChange={e=>setType(e.target.value)}><option value="retail">Retail</option><option value="bulk">Bulk price</option></select></label>
           <label className="field"><span>Customer (optional)</span><input maxLength="100" value={customer} onChange={e=>setCustomer(e.target.value)} /></label>

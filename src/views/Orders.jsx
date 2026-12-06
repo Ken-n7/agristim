@@ -102,7 +102,7 @@ export default function Orders({ notify }) {
               <button type="button" className="icon-button" aria-label={`Remove line ${i+1}`} disabled={form.items.length===1} onClick={()=>setForm({...form,items:form.items.filter((_,n)=>n!==i)})}>×</button>
             </div>)}
             <button type="button" className="button small" onClick={()=>setForm({...form,items:[...form.items,{product_id:'',qty:'1'}]})}>+ Add product</button>
-            {!available.length&&!products.loading&&<small className="field-error">No products have free stock. Add a delivery in Inventory first.</small>}
+            {!available.length&&!products.loading&&<small className="field-error">No products have free stock. Add a delivery on the Stock page first.</small>}
           </div>
           <p className="order-total"><span>Order total (bulk price)</span><strong>{money(estimate(form))}</strong></p>
           <Field label="Notes"><textarea rows="3" value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})} /></Field>
