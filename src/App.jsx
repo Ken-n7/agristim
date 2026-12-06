@@ -79,7 +79,7 @@ export default function App() {
     if (!nav || !active) return
     const navBox = nav.getBoundingClientRect(), activeBox = active.getBoundingClientRect()
     nav.scrollLeft += activeBox.left - navBox.left - (navBox.width - activeBox.width) / 2
-  }, [view])
+  }, [view, profile])
   useEffect(() => {
     if (!session?.user?.id) return
     let active = true

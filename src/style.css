@@ -58,7 +58,7 @@
 .card:has(.loading-state) .empty{display:none}
 @keyframes skeleton-shift{to{background-position-x:-200%}}
 @media (prefers-reduced-motion:reduce){.skeleton-row,.skeleton-line{animation:none}}
-@media (max-width:800px){.quick-links{grid-template-columns:repeat(2,minmax(0,1fr))}.sidebar nav{scrollbar-width:thin;scrollbar-color:#7eaa8d #193b2b}.sidebar nav::-webkit-scrollbar{height:4px}.sidebar nav::-webkit-scrollbar-thumb{background:#7eaa8d;border-radius:4px}}
+@media (max-width:800px){.quick-links{grid-template-columns:repeat(2,minmax(0,1fr))}.sidebar nav{scrollbar-width:none}.sidebar nav::-webkit-scrollbar{display:none}}
 @media (max-width:520px){.skeleton-card{min-height:240px}}
 .pager{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #e6ede4;padding-top:14px;margin-top:16px;color:#708b78;font-size:12px}.pager>div{display:flex;gap:6px}
 .card:has(.notice.error) .empty{display:none}
@@ -96,3 +96,18 @@
 }
 .form-dialog{padding:0;border:0;width:min(520px,calc(100% - 32px))}.form-dialog>div{padding:25px}.form-dialog::backdrop{background:#12271b88}
 .push-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+/* Temperature: cards fill the row (1 = full width, 2 = halves, 3 = thirds, more wrap) */
+.sensor-grid{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+.sensor-card.offline{border-color:#f1c5bb}
+.sensor-card.offline strong{color:#a9b5ad}
+.sensor-card.out{border-color:#f1c5bb}
+.sensor-card.out strong{color:#b65a43}
+.sensor-card small+small{margin-top:3px}
+.history-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.segmented{display:flex;gap:4px}
+.readings-scroll{max-height:420px;overflow:auto}
+.readings-scroll thead th{position:sticky;top:0;background:#fff}
+/* Side column stays in view while scrolling (desktop, where columns sit side by side) */
+@media (min-width:1051px){
+  .two-col.wide-left>:last-child{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
+}

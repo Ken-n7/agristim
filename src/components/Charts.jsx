@@ -24,7 +24,7 @@ export function TopProducts({ labels, quantities }) {
 }
 
 export function TemperatureTrend({ labels, readings, min, max }) {
-  return <div className="chart-frame" role="img" aria-label="Temperature readings with minimum and maximum safe limits; exact readings are in the table below."><Line data={{ labels, datasets: [
+  return <div className="chart-frame" role="img" aria-label="Temperature readings with minimum and maximum safe limits; exact readings are in the Readings tab."><Line data={{ labels, datasets: [
     { label: 'Temperature (°C)', data: readings, borderColor: '#27834d', backgroundColor: '#27834d', tension: 0.15, pointRadius: 2 },
     { label: 'Minimum (°C)', data: labels.map(() => min), borderColor: '#4b83ba', borderDash: [5, 5], pointRadius: 0 },
     { label: 'Maximum (°C)', data: labels.map(() => max), borderColor: '#bc6b4f', borderDash: [5, 5], pointRadius: 0 },

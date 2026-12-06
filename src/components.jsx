@@ -71,10 +71,11 @@ export function Modal({ title, onClose, busy = false, children }) {
   const ref = useRef(null)
   const id = useId()
   useEffect(() => {
-    const dialog = ref.current
-    dialog.showModal()
+    const dialog = ref.current, opener = document.activeElement
+    if (!dialog.open) dialog.showModal()
     dialog.querySelector('input,select,textarea')?.focus()
-    return () => { if (dialog.open) dialog.close() } // returns focus to the button that opened it
+    // Don't call close() here: it fires onClose, which (under StrictMode's double mount) shut the modal instantly.
+    return () => opener?.focus?.()
   }, [])
   const close = () => { if (!busy) ref.current.close() }
   return <dialog ref={ref} className="modal form-dialog" aria-labelledby={id} onClose={onClose} onCancel={e => { if (busy) e.preventDefault() }} onClick={e => { if (e.target === e.currentTarget) close() }}>
