@@ -87,10 +87,14 @@ export default function Sales({ profile, notify }) {
   }
   return <>{confirmDialog}{receipt && <Receipt sale={receipt} onClose={()=>setReceipt(null)} />}
     <p className="intro">Record a retail or bulk sale. Stock is deducted in one database transaction.</p>
+    <div className="two-col wide-left">
+    <Card title="Sales history"><Notice error={sales.error} loading={sales.loading} />{sales.rows.length ? <Table heads={['Date','Sale','Customer','Items','Total','']} rows={sales.rows.map(s=>[date(s.created_at),<span>#{s.id} · {s.type}{s.voided_at&&<> <Badge tone="danger">Voided</Badge></>}</span>,s.customer||'Walk-in',<span title={s.sale_items?.map(i=>`${i.qty} × ${i.products?.name||'Product'}`).join(', ')}>{s.sale_items?.reduce((sum,i)=>sum+i.qty,0)||0} units</span>,<strong className={s.voided_at?'struck':''}>{money(s.total)}</strong>,<div className="row-actions"><button type="button" className="text-link" onClick={()=>setReceipt(s)}>Receipt</button>{profile?.role==='owner'&&!s.voided_at&&<button type="button" className="text-link" onClick={()=>voidSale(s)}>Void</button>}</div>])} /> : !sales.loading && !sales.error && <Empty>There are no sales yet. Record the first sale above.</Empty>}</Card>
     <Card title="New sale">
       {savedSale && <div className="confirmation" role="status"><strong>Sale #{savedSale.id} recorded</strong><span>{savedSale.units} units{savedSale.total !== null ? ` · ${money(savedSale.total)}` : ''}. Stock has been updated.</span><button type="button" className="text-link" disabled={!sales.rows.some(s=>s.id===savedSale.id)} onClick={()=>setReceipt(sales.rows.find(s=>s.id===savedSale.id))}>Print receipt</button><button type="button" className="text-link" onClick={()=>setSavedSale(null)}>Dismiss</button></div>}
       <form onSubmit={submit}>
         <FormError message={formError} />
+        <Notice error={products.error || batches.error} />
+        {!available.length && !products.loading && !batches.loading && !products.error && !batches.error && <div className="notice" role="status">No products can be sold right now: every batch is empty or expired. <a href="#stock" className="text-link">Add a delivery in Inventory →</a></div>}
         <div className="form-grid">
           <label className="field"><span>Type</span><select value={type} onChange={e=>setType(e.target.value)}><option value="retail">Retail</option><option value="bulk">Bulk price</option></select></label>
           <label className="field"><span>Customer (optional)</span><input maxLength="100" value={customer} onChange={e=>setCustomer(e.target.value)} /></label>
@@ -110,6 +114,6 @@ export default function Sales({ profile, notify }) {
         <div className="sale-footer"><button type="button" className="button" onClick={()=>setItems([...items,{product_id:'',qty:'1'}])}>+ Add line</button><div><span>Estimated total</span><strong>{money(estimate)}</strong><button disabled={busy||!items.length} className="button primary">{busy?'Recording…':'Record sale'}</button></div></div>
       </form>
     </Card>
-    <Card title="Sales history"><Notice error={sales.error} loading={sales.loading} />{sales.rows.length ? <Table heads={['Date','Sale','Customer','Items','Total','']} rows={sales.rows.map(s=>[date(s.created_at),<span>#{s.id} · {s.type}{s.voided_at&&<> <Badge tone="danger">Voided</Badge></>}</span>,s.customer||'Walk-in',<span title={s.sale_items?.map(i=>`${i.qty} × ${i.products?.name||'Product'}`).join(', ')}>{s.sale_items?.reduce((sum,i)=>sum+i.qty,0)||0} units</span>,<strong className={s.voided_at?'struck':''}>{money(s.total)}</strong>,<div className="row-actions"><button type="button" className="text-link" onClick={()=>setReceipt(s)}>Receipt</button>{profile?.role==='owner'&&!s.voided_at&&<button type="button" className="text-link" onClick={()=>voidSale(s)}>Void</button>}</div>])} /> : !sales.loading && !sales.error && <Empty>There are no sales yet. Record the first sale above.</Empty>}</Card>
+    </div>
   </>
 }

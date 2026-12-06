@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Card, Empty, Field, FormError, Notice, Table, useTable, useConfirm } from '../components'
+import { Card, Empty, Field, FormError, Modal, Notice, Table, useTable, useConfirm } from '../components'
 import { date, money, philippineDay, supabase, unwrap } from '../lib/supabase'
 
 const statuses=['Pending','Confirmed','Preparing','Ready for Pickup','Completed','Cancelled']
@@ -19,7 +19,7 @@ export default function Orders({ notify }) {
   const [form,setForm]=useState(blank)
   const [busy,setBusy]=useState(false)
   const [formError,setFormError]=useState('')
-  const [savedOrder,setSavedOrder]=useState(null)
+  const [creating,setCreating]=useState(false)
   const [pending,setPending]=useState({})
   const [draft,setDraft]=useState({})
   const [feedback,setFeedback]=useState({})
@@ -28,13 +28,13 @@ export default function Orders({ notify }) {
     if (busy) return
     setBusy(true)
     setFormError('')
-    setSavedOrder(null)
     try {
       const items=form.items.map(i=>({product_id:Number(i.product_id),qty:Number(i.qty)}))
       if(items.some(i=>!i.product_id||!Number.isInteger(i.qty)||i.qty<1)) throw new Error('Choose a product and a whole-number quantity on every line.')
       const id=await unwrap(supabase.rpc('create_bulk_order',{p_customer_name:form.customer_name,p_contact_number:form.contact_number||null,p_pickup_date:form.pickup_date||null,p_pickup_time:form.pickup_time||null,p_items:items,p_notes:form.notes||null}))
-      setSavedOrder({id,customer:form.customer_name.trim()})
+      notify?.(`Order #${id} for ${form.customer_name.trim()} saved.`)
       setForm(blank)
+      setCreating(false)
       await orders.reload()
     } catch(issue){setFormError(issue.message)}
     finally{setBusy(false)}
@@ -75,8 +75,7 @@ export default function Orders({ notify }) {
     </div>
   }
   return <>{confirmDialog}
-    <p className="intro">Track pickup orders and payments alongside regular sales.</p>
-    <div className="two-col wide-left">
+    <div className="toolbar"><p className="intro">Track pickup orders and payments alongside regular sales.</p><button type="button" className="button primary" onClick={()=>{setFormError('');setCreating(true)}}>+ New order</button></div>
       <Card title="Bulk orders">
         <Notice error={orders.error} loading={orders.loading} />
         {orders.rows.length ? <Table heads={['Order','Customer','Items','Pickup','Total','Status','Payment']} rows={orders.rows.map(o=>[
@@ -87,10 +86,9 @@ export default function Orders({ notify }) {
           money(o.total_amount),
           statusSelect(o,'order_status',statuses,'Order status'),
           statusSelect(o,'payment_status',payments,'Payment status'),
-        ])} /> : !orders.loading && !orders.error && <Empty>No pickup orders yet. Create the first order using the form.</Empty>}
+        ])} /> : !orders.loading && !orders.error && <Empty>No pickup orders yet. Create the first one with New order.</Empty>}
       </Card>
-      <Card title="New pickup order">
-        {savedOrder && <div className="confirmation" role="status"><strong>Order #{savedOrder.id} saved</strong><span>{savedOrder.customer} has been added to the order list.</span><button type="button" className="text-link" onClick={()=>setSavedOrder(null)}>Dismiss</button></div>}
+      {creating && <Modal title="New pickup order" onClose={()=>setCreating(false)}>
         <form className="form-grid" onSubmit={submit}>
           <FormError message={formError} />
           <Field label="Customer"><input required maxLength="150" value={form.customer_name} onChange={e=>setForm({...form,customer_name:e.target.value})} /></Field>
@@ -104,13 +102,12 @@ export default function Orders({ notify }) {
               <button type="button" className="icon-button" aria-label={`Remove line ${i+1}`} disabled={form.items.length===1} onClick={()=>setForm({...form,items:form.items.filter((_,n)=>n!==i)})}>×</button>
             </div>)}
             <button type="button" className="button small" onClick={()=>setForm({...form,items:[...form.items,{product_id:'',qty:'1'}]})}>+ Add product</button>
-            {!available.length&&!products.loading&&<small className="field-error">No products have free stock. Add a delivery on the Stock page first.</small>}
+            {!available.length&&!products.loading&&<small className="field-error">No products have free stock. Add a delivery in Inventory first.</small>}
           </div>
           <p className="order-total"><span>Order total (bulk price)</span><strong>{money(estimate(form))}</strong></p>
           <Field label="Notes"><textarea rows="3" value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})} /></Field>
           <div className="form-actions"><button disabled={busy} className="button primary">{busy?'Saving…':'Save order'}</button></div>
         </form>
-      </Card>
-    </div>
+      </Modal>}
   </>
 }

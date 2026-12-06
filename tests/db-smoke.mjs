@@ -18,6 +18,8 @@ await migration('20261125000001_operations.sql')
 await migration('20261126000000_audit_owner_read.sql')
 await migration('20261127000000_manila_dates_audit_trigger.sql')
 await migration('20261128000000_void_orders_cron.sql')
+await migration('20261206000000_auto_expire_batches.sql')
+await migration('20261206000001_push_notifications.sql')
 await db.exec(await readFile(new URL('../supabase/seed.sql', import.meta.url), 'utf8'))
 
 const count = async (table) => Number((await db.query(`select count(*)::integer as n from public.${table}`)).rows[0].n)
@@ -64,7 +66,26 @@ const o = (await db.query(`select o.order_status,o.sale_id,o.total_amount,s.tota
 if (o.order_status !== 'Completed' || o.sale_id !== osale || Number(o.total) !== Number(o.total_amount)) throw new Error('completed order did not record its sale at the quoted price')
 if (!await fails(`update public.bulk_orders set order_status='Pending' where order_id=$1`, [order])) throw new Error('closed order reopened')
 await db.exec(`reset role; select private.refresh_alerts_job(); set role authenticated;`)
+const expired = (await db.query(`select qty_remaining from public.batches where id=1`)).rows[0]
+const expiredLoss = (await db.query(`select qty from public.losses where reason='expired' and product_id=7`)).rows[0]
+if (expired.qty_remaining !== 0 || expiredLoss?.qty !== 20) throw new Error('expired batch was not written off as a loss')
+await db.exec(`reset role; select private.refresh_alerts_job(); set role authenticated;`)
+if (Number((await db.query(`select count(*) as n from public.losses where reason='expired' and product_id=7`)).rows[0].n) !== 1) throw new Error('expired batch written off twice')
+await db.exec(`reset role;
+  insert into public.temp_logs(unit_id,temp_c,logged_at) values(1,99,now() - interval '2 minutes');
+  insert into public.alerts(type,ref_id,message,created_at) values('temp',1,'too hot',now() - interval '1 minute');
+  insert into public.temp_logs(unit_id,temp_c) select 1,(min_c+max_c)/2 from public.storage_units where id=1;
+  insert into public.bulk_orders(order_number,customer_name,pickup_date) values('LATE-1','Late Customer',private.today() - 1);
+  select private.refresh_alerts_job(); set role authenticated;`)
+if ((await db.query(`select status from public.alerts where type='temp' and ref_id=1 order by id desc limit 1`)).rows[0].status !== 'resolved') throw new Error('temperature alert did not close when back in range')
+const late = (await db.query(`select order_id from public.bulk_orders where order_number='LATE-1'`)).rows[0].order_id
+if (!(await db.query(`select 1 from public.alerts where type='overdue_pickup' and ref_id=$1 and status='open'`, [late])).rows.length) throw new Error('overdue pickup not flagged')
+await db.exec(`reset role; update public.bulk_orders set order_status='Cancelled' where order_number='LATE-1'; select private.refresh_alerts_job(); set role authenticated;`)
+if ((await db.query(`select status from public.alerts where type='overdue_pickup' and ref_id=$1`, [late])).rows[0].status !== 'resolved') throw new Error('overdue alert did not close with the order')
 await db.exec(`reset role; insert into auth.users(id,email) values('00000000-0000-4000-8000-000000000002','staff@example.com'); update public.profiles set active=true where email='staff@example.com'; set request.jwt.claim.sub = '00000000-0000-4000-8000-000000000002'; set role authenticated;`)
+await db.query(`select public.save_push_subscription('https://push.example/1','k','a')`)
+if (await count('push_subscriptions') !== 1) throw new Error('push subscription not saved')
+await db.exec(`reset role; insert into public.alerts(type,ref_id,message) values('offline',9999,'push trigger smoke'); set role authenticated;`)
 const staffProducts = await count('products')
 if (staffProducts < 10) throw new Error('active staff cannot read inventory')
 if (await count('audit_log') !== 0) throw new Error('staff can read owner-only audit log')

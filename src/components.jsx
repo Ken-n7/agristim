@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import { supabase, unwrap } from './lib/supabase'
 import { cacheGeneration, tableCache } from './lib/tableCache'
 
@@ -64,4 +64,20 @@ export function useConfirm() {
       <div className="form-actions"><button type="button" className="button" autoFocus={!request.input} onClick={() => close(false)}>Cancel</button><button type="button" className={`button ${request.danger ? 'danger' : 'primary'}`} disabled={request.input && !text.trim()} onClick={() => close(true)}>{request.action}</button></div></div>
   </dialog>
   return [ask, dialog]
+}
+
+// Form dialog: render {open && <Modal title="…" onClose={() => setOpen(false)}>…</Modal>}. Esc, backdrop click and × close it unless `busy`.
+export function Modal({ title, onClose, busy = false, children }) {
+  const ref = useRef(null)
+  const id = useId()
+  useEffect(() => {
+    const dialog = ref.current
+    dialog.showModal()
+    dialog.querySelector('input,select,textarea')?.focus()
+    return () => { if (dialog.open) dialog.close() } // returns focus to the button that opened it
+  }, [])
+  const close = () => { if (!busy) ref.current.close() }
+  return <dialog ref={ref} className="modal form-dialog" aria-labelledby={id} onClose={onClose} onCancel={e => { if (busy) e.preventDefault() }} onClick={e => { if (e.target === e.currentTarget) close() }}>
+    <div><div className="card-head"><h2 id={id}>{title}</h2><button type="button" className="icon-button" aria-label="Close" disabled={busy} onClick={close}>×</button></div>{children}</div>
+  </dialog>
 }
