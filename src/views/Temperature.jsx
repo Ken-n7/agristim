@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Badge, Card, Field, Modal, Notice, Table, useTable, useConfirm } from '../components'
-import { date, supabase, unwrap } from '../lib/supabase'
+import { supabase, unwrap, dateTime, clock } from '../lib/supabase'
 import { TemperatureTrend } from '../components/Charts'
 
 const blank={name:'',device_id:'',min_c:'2',max_c:'8'}
@@ -45,8 +45,8 @@ export default function Temperature({ profile, notify }) {
   </div>}>
     <Notice error={logs.error} loading={logs.loading} />
     {view==='chart'
-      ? (trend.length ? <TemperatureTrend labels={trend.map(l=>date(l.logged_at))} readings={trend.map(l=>Number(l.temp_c))} min={Number(chartUnit.min_c)} max={Number(chartUnit.max_c)} /> : <p className="fine-print">No readings for this unit yet. Check its device ID and sensor connection.</p>)
-      : <div className="readings-scroll"><Table heads={['Time','Temperature','Humidity']} empty="No readings for this unit yet. Check its device ID and sensor connection." rows={unitLogs.map(l=>[date(l.logged_at),outOfRange(l)?<Badge tone="danger">{l.temp_c}°C</Badge>:`${l.temp_c}°C`,l.humidity===null?'—':`${l.humidity}%`])} /></div>}
+      ? (trend.length ? <TemperatureTrend labels={trend.map(l=>clock(l.logged_at))} readings={trend.map(l=>Number(l.temp_c))} min={Number(chartUnit.min_c)} max={Number(chartUnit.max_c)} /> : <p className="fine-print">No readings for this unit yet. Check its device ID and sensor connection.</p>)
+      : <div className="readings-scroll"><Table heads={['Time','Temperature','Humidity']} empty="No readings for this unit yet. Check its device ID and sensor connection." rows={unitLogs.map(l=>[dateTime(l.logged_at),outOfRange(l)?<Badge tone="danger">{l.temp_c}°C</Badge>:`${l.temp_c}°C`,l.humidity===null?'—':`${l.humidity}%`])} /></div>}
     <p className="fine-print">Showing this unit’s readings among the latest 100 records.</p>
   </Card>
 

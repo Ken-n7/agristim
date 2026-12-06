@@ -19,6 +19,14 @@ export function date(value) {
   return value ? new Date(value).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }) : '—'
 }
 
+export function dateTime(value) {
+  return value ? new Date(value).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'medium' }) : '—'
+}
+
+export function clock(value) {
+  return value ? new Date(value).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit', second: '2-digit' }) : '—'
+}
+
 export function philippineDay(value) {
   return new Date(value).toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' })
 }
