@@ -16,7 +16,7 @@ export default function Temperature({ profile, notify }) {
   const [selectedUnit,setSelectedUnit]=useState('')
   const [view,setView]=useState('chart')
   const owner=profile.role==='owner'
-  useEffect(()=>{const timer=setInterval(()=>logs.reload(),30000);return()=>clearInterval(timer)},[])
+  useEffect(()=>{const timer=setInterval(()=>logs.reload(),3000);return()=>clearInterval(timer)},[])
   async function save(event){event.preventDefault();if(saving)return;setSaving(true);try{
     const values={name:form.name.trim(),device_id:form.device_id.trim(),min_c:Number(form.min_c),max_c:Number(form.max_c)}
     if(!/^[A-Za-z0-9_.-]{1,40}$/.test(values.device_id)||!values.name||values.min_c< -60||values.max_c>100||values.min_c>=values.max_c)throw new Error('Check the device ID and temperature limits.')
