@@ -46,7 +46,7 @@ export default function Reports() {
       return all
     }
     Promise.all([
-      fetchPages(() => supabase.from('sales').select('id,type,customer,total,user_id,created_at,voided_at,sale_items(id,product_id,qty,sold_by,base_qty,unit_price,unit_cost,products(name,unit)),profiles(full_name,email)').gte('created_at', `${from}T00:00:00+08:00`).lt('created_at', dayAfter(to)).order('created_at', { ascending: true })),
+      fetchPages(() => supabase.from('sales').select('id,type,customer,total,user_id,created_at,voided_at,sale_items(id,product_id,qty,sold_by,base_qty,unit_price,unit_cost,products(name,unit)),profiles!sales_user_id_fkey(full_name,email)').gte('created_at', `${from}T00:00:00+08:00`).lt('created_at', dayAfter(to)).order('created_at', { ascending: true })),
       fetchPages(() => supabase.from('losses').select('product_id,qty,reason,amount,created_at').gte('created_at', `${from}T00:00:00+08:00`).lt('created_at', dayAfter(to)).order('created_at', { ascending: true }))
     ]).then(([nextSales, nextLosses]) => {
       if (!cancelled) { setSales(nextSales); setLossRows(nextLosses) }
