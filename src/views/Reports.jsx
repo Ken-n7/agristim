@@ -71,7 +71,7 @@ export default function Reports() {
     base.push({ d: 'TOTAL', ...total })
     screenRows = base.map(v => [v.d, num(v.count), num(v.qty), cash(v.revenue), cash(v.cost), cash(v.revenue - v.cost)])
     csvRows = base.map(v => [v.d, v.count, amount(v.qty), peso(v.revenue), peso(v.cost), peso(v.revenue - v.cost)])
-    summary = { count: total.count, ...total }
+    summary = { ...total, profit: total.revenue - total.cost }
     if (daily.length) chart = <SalesTrend labels={daily.map(([d]) => d)} revenue={daily.map(([, v]) => v.revenue)} profit={daily.map(([, v]) => v.revenue - v.cost)} />
   } else if (type === 'detail') {
     headers = ['Date/time', 'Sale #', 'Type', 'Customer', 'Cashier', 'Product', 'Qty', 'Sold by', 'Unit price', 'Revenue', 'Cost', 'Profit']
@@ -81,7 +81,7 @@ export default function Reports() {
     }))
     const total = detail.reduce((a, r) => ({ revenue: a.revenue + r.values[9], cost: a.cost + r.values[10], profit: a.profit + r.values[11] }), { revenue: 0, cost: 0, profit: 0 })
     const totalValues = ['TOTAL', '', '', '', '', '', '', '', '', total.revenue, total.cost, total.profit]
-    const decorate = v => v.map((x, i) => i === 6 ? num(x) : i >= 8 ? cash(x) : x)
+    const decorate = v => v.map((x, i) => x === '' ? x : i === 6 ? num(x) : i >= 8 ? cash(x) : x)
     screenRows = [...detail.map(r => decorate(r.values)), decorate(totalValues)]
     csvRows = [...detail.map(r => r.values.map((x, i) => i === 6 ? amount(x) : i >= 8 ? peso(x) : x)), totalValues.map((x, i) => i >= 9 ? peso(x) : x)]
     const count = new Set(sales.filter(s => !s.voided_at).map(s => s.id)).size
