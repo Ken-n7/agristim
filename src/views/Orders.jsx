@@ -99,7 +99,7 @@ export default function Orders({ notify }) {
         <form className="form-grid" onSubmit={submit}>
           <FormError message={formError} />
           <Field label="Customer"><input required maxLength="150" value={form.customer_name} onChange={e=>setForm({...form,customer_name:e.target.value})} /></Field>
-          <Field label="Contact (optional)"><input type="tel" inputMode="tel" pattern="[0-9+() \-]{7,30}" title="7–30 digits, spaces, + - ( )" maxLength="30" value={form.contact_number} onChange={e=>setForm({...form,contact_number:e.target.value})} /></Field>
+          <Field label="Contact (optional)"><input type="tel" inputMode="tel" pattern={'[0-9+\\(\\) \\-]{7,30}'} title="7–30 digits, spaces, + - ( )" maxLength="30" value={form.contact_number} onChange={e=>setForm({...form,contact_number:e.target.value})} /></Field>
           <Field label="Pickup date"><input type="date" min={today} value={form.pickup_date} onChange={e=>setForm({...form,pickup_date:e.target.value})} /></Field>
           <Field label="Pickup time"><input type="time" value={form.pickup_time} onChange={e=>setForm({...form,pickup_time:e.target.value})} /></Field>
           <div className="field"><span>Products</span>
