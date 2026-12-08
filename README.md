@@ -43,7 +43,7 @@ npm run check
 npm run build
 ```
 
-`npm run dev` serves the browser app. The `/api/sensor` and `/api/users` functions run on Vercel; once a client project is linked, use `vercel dev` to exercise those locally. `npm run check` validates the PostgreSQL migrations, imported data, role rules, transactions, and API input checks with an embedded PostgreSQL engine. Reports in the browser show the latest 1,000 records per data source; larger exports should use Supabase SQL.
+`npm run dev` serves the browser app. The `/api/sensor` and `/api/users` functions run on Vercel; once a client project is linked, use `vercel dev` to exercise those locally. `npm run check` validates the PostgreSQL migrations, imported data, role rules, transactions, and API input checks with an embedded PostgreSQL engine. Reports load every sale and loss in the chosen date range (paged), and CSV exports include a totals row with raw numbers that spreadsheets can sum.
 
 ## Legacy files
 

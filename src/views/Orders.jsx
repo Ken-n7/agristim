@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Card, Empty, Field, FormError, Modal, Notice, Table, useTable, useConfirm } from '../components'
-import { date, money, philippineDay, supabase, unwrap } from '../lib/supabase'
+import { date, money, philippineDay, qty, supabase, unwrap } from '../lib/supabase'
 
 const statuses=['Pending','Confirmed','Preparing','Ready for Pickup','Completed','Cancelled']
 const payments=['Unpaid','Partially Paid','Paid']
@@ -14,9 +14,13 @@ export default function Orders({ notify }) {
   const batches=useTable('batches','product_id,qty_remaining,expiry')
   const today=philippineDay(Date.now())
   const reservedQty=id=>orders.rows.filter(o=>open(o.order_status)).flatMap(o=>o.bulk_order_items||[]).filter(i=>i.product_id===id).reduce((s,i)=>s+i.qty,0)
-  const available=products.rows.filter(p=>!p.archived).map(p=>({...p,price:Number(p.bulk_price)>0?Number(p.bulk_price):Number(p.retail_price),free:batches.rows.filter(b=>b.product_id===p.id&&(!b.expiry||b.expiry>=today)).reduce((s,b)=>s+Number(b.qty_remaining),0)-reservedQty(p.id)})).filter(p=>p.free>0)
+  const available=products.rows.filter(p=>!p.archived).map(p=>({...p,price:Number(p.bulk_price)>0?Number(p.bulk_price):Number(p.retail_price),free:Math.floor(batches.rows.filter(b=>b.product_id===p.id&&(!b.expiry||b.expiry>=today)).reduce((s,b)=>s+Number(b.qty_remaining),0)-reservedQty(p.id))})).filter(p=>p.free>0)
   const estimate=form=>form.items.reduce((sum,i)=>sum+(available.find(p=>p.id===Number(i.product_id))?.price||0)*Number(i.qty||0),0)
   const [form,setForm]=useState(blank)
+  const [capped,setCapped]=useState({})
+  const cap=(items,i)=>{const p=available.find(p=>p.id===Number(items[i].product_id));return p?p.free-items.reduce((s,x,n)=>n!==i&&Number(x.product_id)===p.id?s+(Number(x.qty)||0):s,0):undefined}
+  // Clamp a line's quantity to what's free; remember which lines were clamped so the UI can say why.
+  const setLine=(i,patch)=>{const items=form.items.map((x,n)=>n===i?{...x,...patch}:x);const max=cap(items,i);const over=max!==undefined&&Number(items[i].qty)>max;if(over)items[i]={...items[i],qty:String(Math.max(max,0))};setCapped({...capped,[i]:over});setForm({...form,items})}
   const [busy,setBusy]=useState(false)
   const [formError,setFormError]=useState('')
   const [creating,setCreating]=useState(false)
@@ -31,6 +35,9 @@ export default function Orders({ notify }) {
     try {
       const items=form.items.map(i=>({product_id:Number(i.product_id),qty:Number(i.qty)}))
       if(items.some(i=>!i.product_id||!Number.isInteger(i.qty)||i.qty<1)) throw new Error('Choose a product and a whole-number quantity on every line.')
+      if(form.items.some((_,i)=>Number(form.items[i].qty)>cap(form.items,i))) throw new Error('A line asks for more than the free stock.')
+      if(form.pickup_date&&form.pickup_date<today) throw new Error('Pickup date can’t be in the past.')
+      if(form.contact_number.trim()&&!/^[0-9+() -]{7,30}$/.test(form.contact_number.trim())) throw new Error('Enter a valid contact number (digits, spaces, + - ( )).')
       const id=await unwrap(supabase.rpc('create_bulk_order',{p_customer_name:form.customer_name,p_contact_number:form.contact_number||null,p_pickup_date:form.pickup_date||null,p_pickup_time:form.pickup_time||null,p_items:items,p_notes:form.notes||null}))
       notify?.(`Order #${id} for ${form.customer_name.trim()} saved.`)
       setForm(blank)
@@ -88,24 +95,25 @@ export default function Orders({ notify }) {
           statusSelect(o,'payment_status',payments,'Payment status'),
         ])} /> : !orders.loading && !orders.error && <Empty>No pickup orders yet. Create the first one with New order.</Empty>}
       </Card>
-      {creating && <Modal title="New pickup order" onClose={()=>setCreating(false)}>
+      {creating && <Modal title="New pickup order" busy={busy} onClose={()=>{setCreating(false);setCapped({})}}>
         <form className="form-grid" onSubmit={submit}>
           <FormError message={formError} />
           <Field label="Customer"><input required maxLength="150" value={form.customer_name} onChange={e=>setForm({...form,customer_name:e.target.value})} /></Field>
-          <Field label="Contact"><input maxLength="30" value={form.contact_number} onChange={e=>setForm({...form,contact_number:e.target.value})} /></Field>
-          <Field label="Pickup date"><input type="date" value={form.pickup_date} onChange={e=>setForm({...form,pickup_date:e.target.value})} /></Field>
+          <Field label="Contact (optional)"><input type="tel" inputMode="tel" pattern="[0-9+() \-]{7,30}" title="7–30 digits, spaces, + - ( )" maxLength="30" value={form.contact_number} onChange={e=>setForm({...form,contact_number:e.target.value})} /></Field>
+          <Field label="Pickup date"><input type="date" min={today} value={form.pickup_date} onChange={e=>setForm({...form,pickup_date:e.target.value})} /></Field>
           <Field label="Pickup time"><input type="time" value={form.pickup_time} onChange={e=>setForm({...form,pickup_time:e.target.value})} /></Field>
           <div className="field"><span>Products</span>
             {form.items.map((item,i)=><div className="order-line" key={i}>
-              <select aria-label={`Product for line ${i+1}`} required value={item.product_id} onChange={e=>setForm({...form,items:form.items.map((x,n)=>n===i?{...x,product_id:e.target.value}:x)})}><option value="">Choose product…</option>{available.map(p=><option key={p.id} value={p.id}>{p.name} ({p.free} free · {money(p.price)})</option>)}</select>
-              <input aria-label={`Quantity for line ${i+1}`} required type="number" min="1" max={available.find(p=>p.id===Number(item.product_id))?.free} step="1" value={item.qty} onChange={e=>setForm({...form,items:form.items.map((x,n)=>n===i?{...x,qty:e.target.value}:x)})} />
-              <button type="button" className="icon-button" aria-label={`Remove line ${i+1}`} disabled={form.items.length===1} onClick={()=>setForm({...form,items:form.items.filter((_,n)=>n!==i)})}>×</button>
+              <select aria-label={`Product for line ${i+1}`} required value={item.product_id} onChange={e=>setLine(i,{product_id:e.target.value})}><option value="">Choose product…</option>{available.map(p=><option key={p.id} value={p.id}>{p.name} ({qty(p.free)} free · {money(p.price)})</option>)}</select>
+              <input aria-label={`Quantity for line ${i+1}`} required type="number" min="1" max={cap(form.items,i)} step="1" value={item.qty} onChange={e=>setLine(i,{qty:e.target.value})} />
+              <button type="button" className="icon-button" aria-label={`Remove line ${i+1}`} disabled={form.items.length===1} onClick={()=>{setCapped({});setForm({...form,items:form.items.filter((_,n)=>n!==i)})}}>×</button>
+              {item.product_id&&<small className={`field-hint${capped[i]?' warn':''}`} role={capped[i]?'alert':undefined}>{capped[i]?`Only ${qty(cap(form.items,i))} free — quantity lowered`:`${qty(cap(form.items,i))} free`}</small>}
             </div>)}
             <button type="button" className="button small" onClick={()=>setForm({...form,items:[...form.items,{product_id:'',qty:'1'}]})}>+ Add product</button>
             {!available.length&&!products.loading&&<small className="field-error">No products have free stock. Add a delivery on the Stock page first.</small>}
           </div>
           <p className="order-total"><span>Order total (bulk price)</span><strong>{money(estimate(form))}</strong></p>
-          <Field label="Notes"><textarea rows="3" value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})} /></Field>
+          <Field label="Notes"><textarea rows="3" maxLength="1000" value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})} /></Field>
           <div className="form-actions"><button disabled={busy} className="button primary">{busy?'Saving…':'Save order'}</button></div>
         </form>
       </Modal>}
