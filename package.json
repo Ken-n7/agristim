@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check": "node tests/db-smoke.mjs && node tests/api-smoke.mjs"
+    "check": "node tests/db-smoke.mjs && node tests/api-smoke.mjs && node tests/format.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.86.0",

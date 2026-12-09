@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Badge, Card, Empty, FormError, Notice, Table, useTable, useConfirm } from '../components'
-import { date, money, philippineDay, qty, supabase, unwrap } from '../lib/supabase'
+import { date, money, philippineDay, qty, stockQty, supabase, unwrap } from '../lib/supabase'
 
 function Receipt({ sale, onClose }) {
   const ref = useRef(null)
@@ -88,7 +88,7 @@ export default function Sales({ profile, notify }) {
         else if(product){
           const next=(requested.get(line.product_id)||0)+line.qty/(kg?kpuOf(product):1)
           requested.set(line.product_id,next)
-          if(next>product.stock+1e-9) errors[index]={...errors[index],qty:`Only ${qty(capOf(items,index))} ${kg?'kg':product.unit} available.`}
+          if(next>product.stock+1e-9) errors[index]={...errors[index],qty:`Only ${kg?`${qty(capOf(items,index))} kg`:stockQty(capOf(items,index),product)} available.`}
         }
       })
       if(Object.keys(errors).length){setLineErrors(errors);throw new Error('Review the highlighted sale lines.')}
@@ -124,7 +124,7 @@ export default function Sales({ profile, notify }) {
             const kg=isKg(p,item), cap=p?capOf(items,i):null, unit=kg?'kg':p?.unit
             return <div className="line-item" key={i}>
               <div className="line-field"><select aria-label={`Product for line ${i+1}`} aria-invalid={Boolean(lineErrors[i]?.product)} required value={item.product_id} onChange={e=>setItem(i,'product_id',e.target.value)}><option value="">Choose product…</option>{available.map(p=><option key={p.id} value={p.id}>{p.name} ({qty(p.stock)} {p.unit} left{kpuOf(p)?` · ${qty(p.stock*kpuOf(p))} kg`:''})</option>)}</select>{lineErrors[i]?.product && <small className="field-error">{lineErrors[i].product}</small>}</div>
-              <div className="line-field"><div className="qty-group"><input aria-label={`Quantity for line ${i+1}`} aria-invalid={Boolean(lineErrors[i]?.qty)} required type="number" min={kg?'0.01':'1'} max={cap??undefined} step={kg?'0.01':'1'} value={item.qty} onChange={e=>setItem(i,'qty',e.target.value)} />{kpuOf(p)>0 && <select aria-label={`Sold by for line ${i+1}`} value={item.sold_by} onChange={e=>setItem(i,'sold_by',e.target.value)}><option value="unit">{p.unit}</option><option value="kg">kg</option></select>}</div>{p && <small className={item.capped||cap<(kg?0.01:1)?'field-hint warn':'field-hint'}>{item.capped||cap<(kg?0.01:1)?`Only ${qty(cap)} ${unit} available`:`${qty(cap)} ${unit} available`}</small>}{lineErrors[i]?.qty && <small className="field-error">{lineErrors[i].qty}</small>}</div>
+              <div className="line-field"><div className="qty-group"><input aria-label={`Quantity for line ${i+1}`} aria-invalid={Boolean(lineErrors[i]?.qty)} required type="number" min={kg?'0.01':'1'} max={cap??undefined} step={kg?'0.01':'1'} value={item.qty} onChange={e=>setItem(i,'qty',e.target.value)} />{kpuOf(p)>0 && <select aria-label={`Sold by for line ${i+1}`} value={item.sold_by} onChange={e=>setItem(i,'sold_by',e.target.value)}><option value="unit">{p.unit}</option><option value="kg">kg</option></select>}</div>{p && <small className={item.capped||cap<(kg?0.01:1)?'field-hint warn':'field-hint'}>{item.capped||cap<(kg?0.01:1)?`Only ${kg?`${qty(cap)} kg`:stockQty(cap,p)} available`:`${kg?`${qty(cap)} kg`:stockQty(cap,p)} available`}</small>}{lineErrors[i]?.qty && <small className="field-error">{lineErrors[i].qty}</small>}</div>
               <strong>{money(p ? Number(item.qty||0)*priceOf(p,item) : 0)}</strong>
               <button type="button" className="icon-button" aria-label={`Remove line ${i+1}`} onClick={()=>setItems(items.filter((_,index)=>index!==i))}>×</button>
             </div>

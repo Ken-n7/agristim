@@ -15,10 +15,7 @@ export async function unwrap(query) {
   return data
 }
 
-// Quantities can be fractional (feeds sold by kg): show up to 3 decimals, no trailing zeros.
-export function qty(value) {
-  return new Intl.NumberFormat('en-PH', { maximumFractionDigits: 3 }).format(Number(value) || 0)
-}
+export { qty, stockQty } from './format.js'
 
 export function money(value) {
   return new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(Number(value) || 0)
